@@ -56,3 +56,58 @@ def test_explicit_opt_out_disables_auth(monkeypatch):
     monkeypatch.delenv("CAMERA_DASH_API_TOKEN", raising=False)
     monkeypatch.setenv("CAMERA_DASH_AUTH_DISABLED", "1")
     assert _client().get("/api/plugins").status_code not in (401, 403)
+
+
+def test_websocket_without_token_is_rejected(monkeypatch):
+    from starlette.websockets import WebSocketDisconnect
+
+    monkeypatch.delenv("CAMERA_DASH_API_TOKEN", raising=False)
+    monkeypatch.delenv("CAMERA_DASH_AUTH_DISABLED", raising=False)
+    client = TestClient(app, raise_server_exceptions=False)
+    for path in ("/api/radiometric/cam1", "/api/depth/cam1"):
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect(path):
+                pass
+
+
+def test_sse_without_token_is_refused(monkeypatch):
+    monkeypatch.delenv("CAMERA_DASH_API_TOKEN", raising=False)
+    monkeypatch.delenv("CAMERA_DASH_AUTH_DISABLED", raising=False)
+    assert _client().get("/api/events/stream").status_code == 401
+
+
+def test_mcp_client_sends_token(monkeypatch):
+    pytest.importorskip("mcp")
+    from camera_dash import mcp_server
+
+    monkeypatch.setenv("CAMERA_DASH_API_TOKEN", "s3cret")
+    assert mcp_server._client().headers["authorization"] == "Bearer s3cret"
+
+
+def test_cli_install_requires_token(monkeypatch):
+    from click.testing import CliRunner
+
+    from camera_dash.cli import main
+
+    monkeypatch.delenv("CAMERA_DASH_API_TOKEN", raising=False)
+    monkeypatch.delenv("CAMERA_DASH_AUTH_DISABLED", raising=False)
+    res = CliRunner().invoke(main, ["install-pipeline", "--all"])
+    assert res.exit_code != 0
+    assert "CAMERA_DASH_API_TOKEN" in res.output
+
+
+def test_compose_is_non_root_and_maps_only_video_devices():
+    import pathlib
+
+    import yaml
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    base = yaml.safe_load((root / "docker-compose.yml").read_text())
+    cams = yaml.safe_load((root / "docker-compose.linux-cameras.yml").read_text())
+    backend = base["services"]["backend"]
+    assert not str(backend["user"]).startswith(("0", "root"))
+    devices = backend.get("devices", []) + cams["services"]["backend"]["devices"]
+    assert devices
+    for d in devices:
+        assert d.split(":")[0].startswith("/dev/video"), d
+    assert "/dev:/dev" not in [str(v) for v in backend.get("volumes", [])]

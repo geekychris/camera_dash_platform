@@ -13,13 +13,13 @@ services:
     volumes:
       - ./configs:/app/configs:ro
       - ./data:/app/data
-    # Only V4L2 capture nodes are passed through, never all of /dev. Adjust the
-    # list if your cameras enumerate differently (e.g. /dev/video2).
-    # Non-root: `video` grants access to /dev/video* (override gid with VIDEO_GID).
+    # No host devices are mapped here, so this file starts on any host (incl.
+    # macOS). On Linux, add V4L2 cameras with the override file, which maps only
+    # /dev/video* and never all of /dev:
+    #   docker compose -f docker-compose.yml -f docker-compose.linux-cameras.yml up
+    # Non-root: ./data must be writable by uid 1000 (`chown 1000 data`).
+    # VIDEO_GID is the host `video` gid (default 44) for /dev/video* access.
     user: "1000:${VIDEO_GID:-44}"
-    devices:
-      - /dev/video0:/dev/video0
-      - /dev/video1:/dev/video1
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

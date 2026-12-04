@@ -16,8 +16,9 @@ COPY pyproject.toml ./
 COPY camera_dash ./camera_dash
 RUN pip install --no-cache-dir -e '.[inference,thermal]'
 
-# Run unprivileged (compose sets the uid/gid; data dir must be writable by it).
-RUN useradd --uid 1000 --create-home --groups video camera_dash \
+# Run unprivileged. Compose sets uid:gid at runtime (gid = host video group), so
+# no group is baked in. A bind-mounted ./data must be writable by uid 1000.
+RUN useradd --uid 1000 --create-home camera_dash \
     && mkdir -p /app/data && chown -R camera_dash /app/data
 USER camera_dash
 

@@ -110,7 +110,7 @@ macOS's AVFoundation refuses to start ISO streaming on more than one UVC camera 
 
 ```bash
 # One-time: install /etc/sudoers.d/camera_dash_dev (scoped to two helper scripts only)
-sudo bash scripts/setup-passwordless-sudo.sh
+sudo CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes bash scripts/setup-passwordless-sudo.sh   # explicit opt-in; grants passwordless root to two helper scripts
 
 # From then on:
 ./scripts/run.sh all --privileged       # starts backend as root (and frontend + mediamtx as user)
@@ -241,6 +241,8 @@ backend/.venv/bin/python -m camera_dash.cli run --config configs/deploy.mac.yml 
 
 All `/api` routes require `CAMERA_DASH_API_TOKEN` (send `Authorization: Bearer <token>` or `X-API-Token`). With no token set the API answers 401 (`/health` stays open).
 
-- Docker: `export CAMERA_DASH_API_TOKEN=$(openssl rand -hex 32)` before `docker compose up`. The frontend proxy attaches the token; ports are bound to 127.0.0.1. Only `/dev/video0` and `/dev/video1` are passed through and the backend runs as non-root (uid 1000, `VIDEO_GID` = host `video` gid, default 44).
+- Docker: `export CAMERA_DASH_API_TOKEN=$(openssl rand -hex 32)` before `docker compose up`. The frontend proxy attaches the token; ports are bound to 127.0.0.1. The backend runs as non-root (uid 1000, gid `VIDEO_GID` = host `video` gid, default 44), so `./data` must be writable by uid 1000 (`chown 1000 data`). No devices are mapped by default (works on macOS too); on Linux add cameras with `docker compose -f docker-compose.yml -f docker-compose.linux-cameras.yml up`, which maps only `/dev/video0` and `/dev/video1` (edit the list; each node must exist).
+- **The frontend proxy (port 5173) injects the token for every request, so anyone who can reach that port has API access.** It is bound to 127.0.0.1; put your own authentication in front before exposing it.
+- Non-docker clients: the vite dev frontend sends no token (and EventSource/WebSocket can't set headers), so run it with `CAMERA_DASH_AUTH_DISABLED=1` on a trusted machine. The CLI (`install-pipeline`) and MCP server read `CAMERA_DASH_API_TOKEN` from their environment.
 - Local dev opt-out (off by default): `CAMERA_DASH_AUTH_DISABLED=1`. Don't use on a reachable network.
-- `scripts/setup-passwordless-sudo.sh` (macOS multi-FLIR only) refuses to run unless `CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes` is set.
+- `./scripts/run.sh --privileged` runs the backend as **root** and needs the sudoers helper; avoid it unless you need multi-FLIR capture. `scripts/setup-passwordless-sudo.sh` (macOS multi-FLIR only) refuses to run unless `CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes` is set.

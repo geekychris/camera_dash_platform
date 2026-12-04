@@ -40,7 +40,12 @@ mcp = FastMCP("camera_dash")
 
 
 def _client() -> httpx.AsyncClient:
-    return httpx.AsyncClient(base_url=API, timeout=TIMEOUT)
+    # The API requires a bearer token (CAMDASH-1); read it at client creation.
+    headers = {}
+    token = os.environ.get("CAMERA_DASH_API_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return httpx.AsyncClient(base_url=API, timeout=TIMEOUT, headers=headers)
 
 
 # ----- Cameras -----

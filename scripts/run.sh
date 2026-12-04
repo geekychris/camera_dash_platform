@@ -69,7 +69,7 @@ start_backend() {
 ✗ Privileged start failed. The sudoers entry isn't installed (or expired).
   Run once:
 
-      sudo bash scripts/setup-passwordless-sudo.sh
+      sudo CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes bash scripts/setup-passwordless-sudo.sh
 
   Then re-run:  ./scripts/run.sh all --privileged
 
