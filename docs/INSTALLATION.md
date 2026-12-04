@@ -236,3 +236,11 @@ mediamtx mediamtx/mediamtx.yml &
 backend/.venv/bin/python -m camera_dash.cli run --config configs/deploy.mac.yml &
 (cd frontend && npm run dev) &
 ```
+
+## API authentication
+
+All `/api` routes require `CAMERA_DASH_API_TOKEN` (send `Authorization: Bearer <token>` or `X-API-Token`). With no token set the API answers 401 (`/health` stays open).
+
+- Docker: `export CAMERA_DASH_API_TOKEN=$(openssl rand -hex 32)` before `docker compose up`. The frontend proxy attaches the token; ports are bound to 127.0.0.1. Only `/dev/video0` and `/dev/video1` are passed through and the backend runs as non-root (uid 1000, `VIDEO_GID` = host `video` gid, default 44).
+- Local dev opt-out (off by default): `CAMERA_DASH_AUTH_DISABLED=1`. Don't use on a reachable network.
+- `scripts/setup-passwordless-sudo.sh` (macOS multi-FLIR only) refuses to run unless `CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes` is set.

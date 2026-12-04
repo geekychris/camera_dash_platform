@@ -16,6 +16,11 @@ COPY pyproject.toml ./
 COPY camera_dash ./camera_dash
 RUN pip install --no-cache-dir -e '.[inference,thermal]'
 
+# Run unprivileged (compose sets the uid/gid; data dir must be writable by it).
+RUN useradd --uid 1000 --create-home --groups video camera_dash \
+    && mkdir -p /app/data && chown -R camera_dash /app/data
+USER camera_dash
+
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
 CMD ["camera_dash", "run", "--config", "/app/configs/deploy.mac.yml"]
