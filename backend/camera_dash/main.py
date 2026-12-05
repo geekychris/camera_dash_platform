@@ -8,10 +8,11 @@ import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api import cameras as api_cameras
+from .api.auth import require_auth
 from .api import clips as api_clips
 from .api import draft as api_draft
 from .api import events as api_events
@@ -168,21 +169,23 @@ def _configure_cors(app: FastAPI) -> None:
 
 _configure_cors(app)
 
-app.include_router(api_cameras.router, prefix="/api/cameras", tags=["cameras"])
-app.include_router(api_pipelines.router, prefix="/api/pipelines", tags=["pipelines"])
-app.include_router(api_events.router, prefix="/api/events", tags=["events"])
-app.include_router(api_radiometric.router, prefix="/api/radiometric", tags=["radiometric"])
-app.include_router(api_depth.router, prefix="/api/depth", tags=["depth"])
-app.include_router(api_broadcast.router, prefix="/api/broadcast", tags=["broadcast"])
-app.include_router(api_plugins.router, prefix="/api/plugins", tags=["plugins"])
-app.include_router(api_streams.router, prefix="/api/streams", tags=["streams"])
-app.include_router(api_clips.router, prefix="/api/clips", tags=["clips"])
-app.include_router(api_stats.router, prefix="/api/stats", tags=["stats"])
-app.include_router(api_snapshots.router, prefix="/api/snapshots", tags=["snapshots"])
-app.include_router(api_templates.router, prefix="/api/templates", tags=["pipelines"])
-app.include_router(api_examples.router, prefix="/api/examples", tags=["pipelines"])
-app.include_router(api_draft.router, prefix="/api/draft", tags=["pipelines"])
-app.include_router(api_notifications.router, prefix="/api/notifications", tags=["notifications"])
+_AUTH = [Depends(require_auth)]
+
+app.include_router(api_cameras.router, prefix="/api/cameras", tags=["cameras"], dependencies=_AUTH)
+app.include_router(api_pipelines.router, prefix="/api/pipelines", tags=["pipelines"], dependencies=_AUTH)
+app.include_router(api_events.router, prefix="/api/events", tags=["events"], dependencies=_AUTH)
+app.include_router(api_radiometric.router, prefix="/api/radiometric", tags=["radiometric"], dependencies=_AUTH)
+app.include_router(api_depth.router, prefix="/api/depth", tags=["depth"], dependencies=_AUTH)
+app.include_router(api_broadcast.router, prefix="/api/broadcast", tags=["broadcast"], dependencies=_AUTH)
+app.include_router(api_plugins.router, prefix="/api/plugins", tags=["plugins"], dependencies=_AUTH)
+app.include_router(api_streams.router, prefix="/api/streams", tags=["streams"], dependencies=_AUTH)
+app.include_router(api_clips.router, prefix="/api/clips", tags=["clips"], dependencies=_AUTH)
+app.include_router(api_stats.router, prefix="/api/stats", tags=["stats"], dependencies=_AUTH)
+app.include_router(api_snapshots.router, prefix="/api/snapshots", tags=["snapshots"], dependencies=_AUTH)
+app.include_router(api_templates.router, prefix="/api/templates", tags=["pipelines"], dependencies=_AUTH)
+app.include_router(api_examples.router, prefix="/api/examples", tags=["pipelines"], dependencies=_AUTH)
+app.include_router(api_draft.router, prefix="/api/draft", tags=["pipelines"], dependencies=_AUTH)
+app.include_router(api_notifications.router, prefix="/api/notifications", tags=["notifications"], dependencies=_AUTH)
 
 
 @app.get("/health")

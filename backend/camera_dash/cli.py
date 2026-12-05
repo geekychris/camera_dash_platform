@@ -76,6 +76,7 @@ def install_pipeline(source: str | None, install_all: bool, mappings: tuple[str,
       - omitted with --all              (install every example)
     """
     import json as _json
+    import os
     from pathlib import Path
 
     import httpx
@@ -92,7 +93,15 @@ def install_pipeline(source: str | None, install_all: bool, mappings: tuple[str,
     if not install_all and not source:
         raise click.ClickException("provide SOURCE (path or example id) or --all")
 
-    with httpx.Client(base_url=api, timeout=30.0) as c:
+    token = os.environ.get("CAMERA_DASH_API_TOKEN", "").strip()
+    if not token and os.environ.get("CAMERA_DASH_AUTH_DISABLED", "").strip().lower() not in ("1", "true", "yes"):
+        raise click.ClickException(
+            "CAMERA_DASH_API_TOKEN is not set; the API refuses unauthenticated calls. "
+            "Export the same token the backend runs with."
+        )
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+
+    with httpx.Client(base_url=api, timeout=30.0, headers=headers) as c:
         if install_all:
             examples = c.get("/api/examples").raise_for_status().json()
             click.echo(f"Installing {len(examples)} examples…")

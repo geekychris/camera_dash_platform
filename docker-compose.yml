@@ -8,15 +8,20 @@ services:
     image: camera_dash/backend:dev
     environment:
       CAMERA_DASH_CONFIG: /app/configs/deploy.mac.yml
+      # Required: the API refuses all /api calls without this token.
+      CAMERA_DASH_API_TOKEN: ${CAMERA_DASH_API_TOKEN:?set CAMERA_DASH_API_TOKEN (e.g. openssl rand -hex 32)}
     volumes:
       - ./configs:/app/configs:ro
       - ./data:/app/data
-      # mount /dev/video* for UVC on Linux hosts; harmless on macOS
-      - /dev:/dev
-    devices:
-      - /dev:/dev
+    # No host devices are mapped here, so this file starts on any host (incl.
+    # macOS). On Linux, add V4L2 cameras with the override file, which maps only
+    # /dev/video* and never all of /dev:
+    #   docker compose -f docker-compose.yml -f docker-compose.linux-cameras.yml up
+    # Non-root: ./data must be writable by uid 1000 (`chown 1000 data`).
+    # VIDEO_GID is the host `video` gid (default 44) for /dev/video* access.
+    user: "1000:${VIDEO_GID:-44}"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       - mediamtx
     networks: [cd]
@@ -26,8 +31,11 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     image: camera_dash/frontend:dev
+    environment:
+      # The frontend proxy attaches the token; keep this port on loopback.
+      CAMERA_DASH_API_TOKEN: ${CAMERA_DASH_API_TOKEN:?set CAMERA_DASH_API_TOKEN}
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     networks: [cd]
 
   mediamtx:

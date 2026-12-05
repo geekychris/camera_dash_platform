@@ -12,13 +12,23 @@
 #   3. Validates the file via `visudo -cf`
 #   4. Installs it at /etc/sudoers.d/camera_dash_dev (mode 0440)
 #
-# Usage:
-#   sudo bash scripts/setup-passwordless-sudo.sh
+# Usage (explicit opt-in required; off by default):
+#   sudo CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes bash scripts/setup-passwordless-sudo.sh
 #
 # Remove with:
 #   sudo rm /etc/sudoers.d/camera_dash_dev
 
 set -euo pipefail
+
+# Gated: this grants passwordless root for two helper scripts. Refuse unless
+# explicitly acknowledged, so it can't be run by accident or from a pipeline.
+if [[ "${CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT:-}" != "yes" ]]; then
+  echo "✗ Refusing: this installs a NOPASSWD sudoers rule (passwordless root for" >&2
+  echo "  the two scripts/_root-backend-*.sh helpers; anyone who can write those" >&2
+  echo "  files gets root). Needed only for multi-FLIR capture on macOS." >&2
+  echo "  To proceed:  sudo CAMERA_DASH_I_UNDERSTAND_PASSWORDLESS_ROOT=yes bash $0" >&2
+  exit 1
+fi
 
 if [[ $EUID -ne 0 ]]; then
   echo "✗ Must be run with sudo (we're writing /etc/sudoers.d/camera_dash_dev)." >&2

@@ -1,0 +1,8 @@
+# Linux camera passthrough (opt-in). Only V4L2 capture nodes, never all of /dev.
+# Use:  docker compose -f docker-compose.yml -f docker-compose.linux-cameras.yml up
+# Every listed node must exist on the host; edit the list to match your cameras.
+services:
+  backend:
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
