@@ -1,0 +1,6 @@
+# Jenkins pr-check build for camera_dash_platform (CAMDASH-2).
+# build: backend install, byte-compile, ruff (syntax/undefined names), frontend tsc + vite build.
+# test: backend pytest.
+commands:
+  build: python3 -m venv .venv && .venv/bin/pip install -q -e 'backend[dev]' && .venv/bin/python -m compileall -q backend/camera_dash && .venv/bin/ruff check backend --select E9,F63,F7,F82 && (cd frontend && npm ci && npm run build)
+  test: cd backend && ../.venv/bin/python -m pytest -q

@@ -6,7 +6,6 @@ build-backend = "hatchling.build"
 name = "camera_dash"
 version = "0.1.0"
 description = "Multi-camera dashboard + pluggable computer-vision pipeline platform"
-readme = "../README.md"
 requires-python = ">=3.11"
 license = { text = "TBD" }
 authors = [{ name = "chris" }]
